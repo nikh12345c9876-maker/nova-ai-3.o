@@ -1,0 +1,7 @@
+{
+  "name": "nova-ai",
+  "version": "1.0.0",
+  "private": true,
+  "description": "NOVA AI website: chat, web search, coding, chatbots, surveys, images, video, voice",
+  "engines": { "node": ">=18" }
+}

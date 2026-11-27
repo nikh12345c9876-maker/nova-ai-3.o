@@ -1,0 +1,1134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NOVA AI</title>
+<meta name="description" content="NOVA AI: chat, live web search, coding, custom chatbots, surveys, AI images and videos, and voice control. No login needed.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: glass control deck floating over a live 3D iridescent orb. Sidebar of tools, one work surface. */
+:root{
+  --bg:#07061a; --bg2:#0f0d2b;
+  --glass:rgba(24,21,60,.58); --glass-hi:rgba(40,35,95,.62);
+  --line:rgba(170,160,255,.16); --line-hi:rgba(124,243,255,.45);
+  --fg:#eeebff; --muted:#a19cd0; --dim:#6d68a0;
+  --cyan:#7cf3ff; --pink:#ff6ad5; --gold:#ffc46b; --ok:#5df2a4; --bad:#ff6b81;
+  --display:"Syne",ui-sans-serif,system-ui,sans-serif;
+  --body:"Manrope",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --r:18px; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(1200px 700px at 75% 20%,#1b1650 0%,var(--bg) 60%);color:var(--fg);font:15px/1.6 var(--body);overflow:hidden}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:1;opacity:.09;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+#bg3d{position:fixed;inset:0;width:100%;height:100%;z-index:0}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+[hidden]{display:none!important}
+a{color:var(--cyan)}
+
+.app{position:relative;z-index:2;display:grid;grid-template-columns:250px 1fr;height:100%;padding:14px max(14px,env(safe-area-inset-right)) 14px max(14px,env(safe-area-inset-left));gap:14px}
+.glass{background:var(--glass);border:1px solid var(--line);border-radius:var(--r);backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);box-shadow:0 20px 60px -20px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.06)}
+
+/* Sidebar */
+.side{display:flex;flex-direction:column;padding:18px 14px;gap:18px;min-height:0}
+.brand{display:flex;align-items:center;gap:12px;padding:4px 6px}
+.logo-orb{width:36px;height:36px;border-radius:50%;flex:none;background:conic-gradient(from 0deg,var(--cyan),var(--pink),var(--gold),var(--cyan));animation:spin 8s linear infinite;box-shadow:0 0 24px rgba(124,243,255,.45);position:relative}
+.logo-orb::after{content:"";position:absolute;inset:5px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff8,#0000 45%),var(--bg2)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.brand b{font:800 21px/1 var(--display);letter-spacing:.02em}
+.brand small{display:block;font:500 11px var(--body);color:var(--muted);letter-spacing:.14em;text-transform:uppercase;margin-top:4px}
+nav{display:flex;flex-direction:column;gap:3px;overflow:auto;min-height:0}
+.nav-btn{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;border:1px solid transparent;background:none;text-align:left;color:var(--muted);font-weight:600;transition:.2s}
+.nav-btn svg{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.nav-btn:hover{color:var(--fg);background:rgba(255,255,255,.04)}
+.nav-btn.on{color:var(--fg);background:linear-gradient(90deg,rgba(124,243,255,.14),rgba(255,106,213,.08));border-color:var(--line-hi);box-shadow:0 0 20px -6px rgba(124,243,255,.5)}
+.nav-btn .tag{margin-left:auto;font:600 9.5px var(--mono);letter-spacing:.06em;padding:2px 6px;border-radius:6px;background:rgba(255,196,107,.14);color:var(--gold)}
+.side-foot{margin-top:auto;display:grid;gap:10px}
+.meter{padding:12px;border-radius:14px;background:rgba(0,0,0,.25);border:1px solid var(--line)}
+.meter-row{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted)}
+.meter-row b{color:var(--fg);font-variant-numeric:tabular-nums}
+.bar{height:6px;border-radius:6px;background:rgba(255,255,255,.08);margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--cyan),var(--pink));border-radius:6px;transition:width .4s}
+
+/* Main */
+main{display:flex;flex-direction:column;min-height:0;min-width:0}
+.top{display:flex;align-items:center;gap:12px;padding:12px 16px;margin-bottom:14px}
+.top h1{font:700 20px/1.2 var(--display);margin:0;letter-spacing:.01em}
+.top p{margin:0;color:var(--muted);font-size:13px}
+.top .grow{flex:1;min-width:0}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:rgba(0,0,0,.25);font-size:12.5px;font-weight:600;white-space:nowrap}
+.chip.plan-free{color:var(--muted)} .chip.plan-pro{color:var(--cyan);border-color:rgba(124,243,255,.4)} .chip.plan-premium{color:var(--gold);border-color:rgba(255,196,107,.45)}
+.icon-btn{width:38px;height:38px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.25);display:grid;place-items:center;flex:none;transition:.2s}
+.icon-btn:hover{border-color:var(--line-hi)}
+.icon-btn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.icon-btn.live{background:var(--pink);border-color:var(--pink);color:#1a0820;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 8px rgba(255,106,213,.15)}}
+.view{flex:1;min-height:0;display:flex;flex-direction:column}
+.scroll{flex:1;overflow:auto;min-height:0;padding:22px}
+.pad{padding:22px}
+
+/* Chat */
+.msgs{display:flex;flex-direction:column;gap:16px;max-width:860px;margin:0 auto;width:100%}
+.msg{display:flex;gap:12px;align-items:flex-start;animation:rise .35s ease}
+@keyframes rise{from{transform:translateY(8px);opacity:.3}}
+.avatar{width:32px;height:32px;border-radius:10px;flex:none;display:grid;place-items:center;font:700 13px var(--display)}
+.msg.ai .avatar{background:conic-gradient(from 120deg,var(--cyan),var(--pink),var(--gold),var(--cyan));color:#140f33}
+.msg.user{flex-direction:row-reverse}
+.msg.user .avatar{background:rgba(255,255,255,.1)}
+.bubble{min-width:0;max-width:100%;padding:12px 16px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.msg.user .bubble{background:linear-gradient(135deg,rgba(124,243,255,.16),rgba(255,106,213,.12));border-color:rgba(124,243,255,.3)}
+.bubble img.att{max-width:220px;border-radius:10px;display:block;margin-bottom:8px}
+.bubble p{margin:.4em 0}.bubble p:first-child{margin-top:0}.bubble p:last-child{margin-bottom:0}
+.bubble ul,.bubble ol{padding-left:1.3em}
+.bubble table{border-collapse:collapse;display:block;overflow-x:auto}
+.bubble th,.bubble td{border:1px solid var(--line);padding:6px 10px}
+.bubble code{font:13px var(--mono);background:rgba(0,0,0,.35);padding:2px 5px;border-radius:5px}
+.codebox{margin:10px 0;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#05040f}
+.codebar{display:flex;align-items:center;gap:8px;padding:6px 10px;background:rgba(255,255,255,.04);font:600 11.5px var(--mono);color:var(--muted)}
+.codebar span{flex:1;text-transform:uppercase;letter-spacing:.06em}
+.codebar button{border:1px solid var(--line);background:none;border-radius:7px;padding:3px 9px;font-size:11.5px;color:var(--fg)}
+.codebox pre{margin:0;padding:14px;overflow-x:auto}
+.codebox code{background:none;padding:0;font-size:13px;line-height:1.55;white-space:pre}
+.msg-actions{display:flex;gap:6px;margin-top:8px}
+.msg-actions button{border:none;background:none;color:var(--dim);font-size:12px;padding:2px 4px}
+.msg-actions button:hover{color:var(--cyan)}
+.typing{display:inline-flex;gap:5px;padding:4px 0}
+.typing i{width:7px;height:7px;border-radius:50%;background:var(--cyan);animation:blink 1s infinite}
+.typing i:nth-child(2){animation-delay:.15s;background:var(--pink)}.typing i:nth-child(3){animation-delay:.3s;background:var(--gold)}
+@keyframes blink{50%{opacity:.2;transform:translateY(-3px)}}
+.welcome{max-width:760px;margin:4vh auto 0;text-align:center}
+.welcome h2{font:800 clamp(28px,4.5vw,48px)/1.05 var(--display);margin:0 0 10px;text-wrap:balance;background:linear-gradient(100deg,#fff,var(--cyan) 40%,var(--pink) 75%,var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent}
+.welcome p{color:var(--muted);margin:0 auto 22px;max-width:52ch}
+.sugs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;text-align:left}
+.sug{padding:14px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.03);font-size:13.5px;transition:.25s;color:var(--fg)}
+.sug:hover{transform:translateY(-3px);border-color:var(--line-hi);background:rgba(124,243,255,.06)}
+.sug b{display:block;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--cyan);margin-bottom:4px}
+.composer-wrap{padding:0 22px 18px}
+.composer{max-width:860px;margin:0 auto;display:flex;align-items:flex-end;gap:8px;padding:8px;border-radius:18px;border:1px solid var(--line);background:rgba(5,4,20,.6);transition:.2s}
+.composer:focus-within{border-color:var(--line-hi);box-shadow:0 0 30px -10px rgba(124,243,255,.6)}
+.composer textarea{flex:1;min-width:0;resize:none;border:none;background:none;outline:none;padding:9px 6px;max-height:180px;line-height:1.5}
+.send{width:42px;height:42px;border-radius:13px;border:none;background:linear-gradient(135deg,var(--cyan),var(--pink));color:#120d2c;display:grid;place-items:center;flex:none}
+.send svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.send:disabled{opacity:.4;cursor:not-allowed}
+.under{max-width:860px;margin:8px auto 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--dim)}
+.attach-preview{display:flex;align-items:center;gap:8px;max-width:860px;margin:0 auto 8px}
+.attach-preview img{height:46px;border-radius:8px}
+.langs{max-width:860px;margin:0 auto 8px;display:flex;gap:6px;flex-wrap:wrap}
+
+/* Shared form bits */
+.pill{padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.03);font-size:12.5px;font-weight:600;color:var(--muted);transition:.2s}
+.pill.on,.pill:hover{color:var(--fg);border-color:var(--line-hi);background:rgba(124,243,255,.1)}
+.field{display:grid;gap:6px}
+.field label,.lbl{font-size:11.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.input{width:100%;padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(5,4,20,.55);outline:none;transition:.2s}
+.input:focus{border-color:var(--line-hi)}
+textarea.input{resize:vertical;min-height:84px}
+select.input{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px;background-repeat:no-repeat;padding-right:34px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 20px;border-radius:12px;border:none;font-weight:700;background:linear-gradient(135deg,var(--cyan),var(--pink));color:#120d2c;transition:.2s}
+.btn:hover{filter:brightness(1.1);transform:translateY(-1px)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.btn.ghost{background:rgba(255,255,255,.05);color:var(--fg);border:1px solid var(--line)}
+.btn.sm{padding:7px 13px;font-size:13px;border-radius:10px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.card{padding:18px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.035);min-width:0}
+.card h3{font:700 17px var(--display);margin:0 0 4px}
+.muted{color:var(--muted)} .small{font-size:12.5px}
+.stack{display:grid;gap:14px}
+.section-h{font:700 24px/1.15 var(--display);margin:0 0 4px}
+.wrap{max-width:1000px;margin:0 auto}
+
+/* Locked feature */
+.locked{max-width:560px;margin:8vh auto;text-align:center;padding:34px 26px}
+.locked .lock{width:64px;height:64px;margin:0 auto 14px;border-radius:20px;display:grid;place-items:center;background:linear-gradient(135deg,rgba(255,196,107,.2),rgba(255,106,213,.15));border:1px solid rgba(255,196,107,.4)}
+.locked .lock svg{width:28px;height:28px;stroke:var(--gold);fill:none;stroke-width:1.8}
+.locked h2{font:700 24px var(--display);margin:0 0 8px}
+
+/* Bots */
+.bot{display:flex;gap:12px;align-items:flex-start}
+.bot-ico{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;font:800 17px var(--display);color:#120d2c;flex:none}
+.bot .grow{flex:1;min-width:0}
+.bot p{margin:2px 0 10px;font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.team-out{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-top:16px}
+
+/* Survey */
+.q{padding:16px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.03)}
+.q h4{margin:0 0 10px;font-size:15px}
+.q .n{font:600 11px var(--mono);color:var(--cyan);letter-spacing:.08em}
+.opts{display:grid;gap:7px}
+.opt{text-align:left;padding:10px 13px;border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.2);transition:.2s}
+.opt:hover:not(:disabled){border-color:var(--line-hi)}
+.opt.right{border-color:var(--ok);background:rgba(93,242,164,.12)}
+.opt.wrong{border-color:var(--bad);background:rgba(255,107,129,.12)}
+.explain{margin-top:10px;font-size:13px;color:var(--muted)}
+.score{font:800 34px var(--display);background:linear-gradient(90deg,var(--cyan),var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent}
+
+/* Images */
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin-top:18px}
+.gimg{border-radius:14px;overflow:hidden;border:1px solid var(--line);background:rgba(0,0,0,.3);position:relative}
+.gimg .ph{aspect-ratio:1;display:grid;place-items:center;background:linear-gradient(110deg,rgba(255,255,255,.03) 30%,rgba(124,243,255,.1) 50%,rgba(255,255,255,.03) 70%);background-size:300% 100%;animation:shimmer 1.4s infinite;color:var(--muted);font-size:12.5px}
+@keyframes shimmer{to{background-position:-150% 0}}
+.gimg img{display:block;width:100%;height:auto}
+.gimg .acts{display:flex;gap:6px;padding:8px;flex-wrap:wrap}
+
+/* Video */
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.progress{height:8px;border-radius:8px;background:rgba(255,255,255,.08);overflow:hidden}
+.progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--pink),var(--gold));transition:width .2s}
+video.out{width:100%;border-radius:14px;border:1px solid var(--line);background:#000;margin-top:14px;max-height:60vh}
+.thumbs{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.thumbs img{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+input[type=range]{width:100%;accent-color:var(--cyan)}
+
+/* Plans */
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px;perspective:1200px}
+.plan{padding:24px;border-radius:22px;border:1px solid var(--line);background:linear-gradient(160deg,rgba(255,255,255,.06),rgba(255,255,255,.01));transform-style:preserve-3d;transition:transform .15s ease-out,border-color .3s;position:relative;display:flex;flex-direction:column;gap:14px}
+.plan.hot{border-color:rgba(124,243,255,.5);box-shadow:0 0 50px -15px rgba(124,243,255,.6)}
+.plan.gold{border-color:rgba(255,196,107,.55);box-shadow:0 0 50px -15px rgba(255,196,107,.55)}
+.plan h3{font:800 22px var(--display);margin:0}
+.price{font:800 42px/1 var(--display)}
+.price small{font:500 14px var(--body);color:var(--muted)}
+.plan ul{list-style:none;padding:0;margin:0;display:grid;gap:8px;font-size:13.5px}
+.plan li{display:flex;gap:9px}
+.plan li::before{content:"";width:16px;height:16px;flex:none;margin-top:3px;border-radius:50%;background:radial-gradient(circle,var(--cyan) 30%,transparent 34%),rgba(124,243,255,.15)}
+.plan li.no{color:var(--dim)} .plan li.no::before{background:rgba(255,255,255,.07)}
+.plan .btn{margin-top:auto}
+.badge{position:absolute;top:-11px;right:18px;font:700 10.5px var(--mono);letter-spacing:.1em;padding:4px 10px;border-radius:999px;background:linear-gradient(90deg,var(--cyan),var(--pink));color:#120d2c}
+.paybox{margin-top:22px}
+.upi{font:600 18px var(--mono);padding:10px 14px;border-radius:12px;background:rgba(0,0,0,.35);border:1px dashed var(--line-hi);overflow-wrap:anywhere}
+
+/* API */
+.keybox{font:13px var(--mono);padding:12px 14px;border-radius:12px;background:rgba(0,0,0,.4);border:1px solid var(--line);overflow-wrap:anywhere}
+
+/* Dialog + toast */
+dialog{border:1px solid var(--line);border-radius:20px;background:#110f2e;color:var(--fg);padding:0;width:min(560px,calc(100% - 32px));box-shadow:0 30px 80px rgba(0,0,0,.6)}
+dialog::backdrop{background:rgba(3,2,12,.7);backdrop-filter:blur(4px)}
+.dlg-h{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--line)}
+.dlg-h h3{margin:0;font:700 18px var(--display)}
+.dlg-b{padding:20px;display:grid;gap:16px;max-height:70vh;overflow:auto}
+#preview iframe{width:100%;height:60vh;border:none;background:#fff;border-radius:0 0 20px 20px;display:block}
+#preview{width:min(1000px,calc(100% - 32px))}
+.toast{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);opacity:0;z-index:50;padding:11px 18px;border-radius:12px;background:#1d1a45;border:1px solid var(--line-hi);font-weight:600;font-size:13.5px;transition:.3s;pointer-events:none;max-width:calc(100% - 32px)}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.status{display:inline-flex;align-items:center;gap:6px;font-size:12.5px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--dim)} .dot.ok{background:var(--ok);box-shadow:0 0 10px var(--ok)} .dot.bad{background:var(--bad)}
+
+/* Phone */
+@media (max-width:860px){
+  body{overflow:auto}
+  .app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr;height:auto;min-height:100%;padding:10px max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left))}
+  .side{padding:12px;gap:10px;min-width:0}
+  .sugs{grid-template-columns:1fr}
+  nav{flex-direction:row;overflow-x:auto;padding-bottom:4px}
+  .nav-btn{flex:none;padding:8px 12px}
+  .nav-btn .tag{display:none}
+  .side-foot{display:none}
+  main{min-height:80vh}
+  .top{flex-wrap:wrap}
+  .top p{display:none}
+  .scroll,.pad{padding:16px}
+  .composer-wrap{padding:0 12px 12px}
+  .view{min-height:70vh}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="bg3d" aria-hidden="true"></canvas>
+
+<div class="app">
+  <aside class="side glass">
+    <div class="brand">
+      <div class="logo-orb"></div>
+      <div><b id="brandName">NOVA AI</b><small>Create anything</small></div>
+    </div>
+    <nav id="nav" aria-label="Tools"></nav>
+    <div class="side-foot">
+      <div class="meter">
+        <div class="meter-row"><span>Chats today</span><b id="meterTxt">0 / 20</b></div>
+        <div class="bar"><i id="meterBar" style="width:0"></i></div>
+      </div>
+      <button class="btn ghost sm" data-go="plans">Upgrade plan</button>
+    </div>
+  </aside>
+
+  <main>
+    <header class="top glass">
+      <div class="grow">
+        <h1 id="viewTitle">Chat</h1>
+        <p id="viewSub">Ask anything</p>
+      </div>
+      <span class="chip" id="chatsChip">20 left</span>
+      <span class="chip plan-free" id="planChip">Free</span>
+      <button class="icon-btn" id="settingsBtn" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+    </header>
+
+    <!-- CHAT (used by Chat, Web Search, Coding and custom bots) -->
+    <section class="view glass" id="v-chat">
+      <div class="scroll" id="chatScroll"><div class="msgs" id="msgs"></div></div>
+      <div class="composer-wrap">
+        <div class="langs" id="langs" hidden></div>
+        <div class="attach-preview" id="attachPrev" hidden><img id="attachImg" alt="Attached image"><button class="btn ghost sm" id="attachClear">Remove</button></div>
+        <div class="composer">
+          <button class="icon-btn" id="attachBtn" title="Attach an image" aria-label="Attach an image"><svg viewBox="0 0 24 24"><path d="m21.4 11-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg></button>
+          <input type="file" id="attachFile" accept="image/*" hidden>
+          <textarea id="prompt" rows="1" placeholder="Message NOVA AI…"></textarea>
+          <button class="icon-btn" id="micBtn" title="Voice input" aria-label="Voice input"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/></svg></button>
+          <button class="send" id="sendBtn" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        </div>
+        <div class="under"><span id="modeNote">Say "open images" or "open video" to switch tools by voice.</span></div>
+      </div>
+    </section>
+
+    <!-- CHATBOTS -->
+    <section class="view glass" id="v-bots" hidden><div class="scroll" id="botsBody"></div></section>
+    <!-- SURVEYS -->
+    <section class="view glass" id="v-survey" hidden><div class="scroll"><div class="wrap stack" id="surveyBody"></div></div></section>
+    <!-- IMAGES -->
+    <section class="view glass" id="v-image" hidden><div class="scroll"><div class="wrap" id="imageBody"></div></div></section>
+    <!-- VIDEO -->
+    <section class="view glass" id="v-video" hidden><div class="scroll"><div class="wrap" id="videoBody"></div></div></section>
+    <!-- API -->
+    <section class="view glass" id="v-api" hidden><div class="scroll"><div class="wrap" id="apiBody"></div></div></section>
+    <!-- PLANS -->
+    <section class="view glass" id="v-plans" hidden><div class="scroll"><div class="wrap" id="plansBody"></div></div></section>
+    <!-- ADMIN (open yoursite.com/#admin) -->
+    <section class="view glass" id="v-admin" hidden><div class="scroll"><div class="wrap" id="adminBody"></div></div></section>
+  </main>
+</div>
+
+<dialog id="settings">
+  <div class="dlg-h"><h3>Settings</h3><button class="icon-btn" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="dlg-b">
+    <div class="status"><span class="dot" id="srvDot"></span><span id="srvTxt">Checking server…</span></div>
+    <div class="field">
+      <label for="voiceLang">Voice language</label>
+      <select class="input" id="voiceLang"><option value="en-IN">English (India)</option><option value="hi-IN">Hindi</option><option value="en-US">English (US)</option><option value="ta-IN">Tamil</option><option value="te-IN">Telugu</option><option value="mr-IN">Marathi</option><option value="bn-IN">Bengali</option></select>
+    </div>
+    <label class="row small"><input type="checkbox" id="autoSpeak"> Read answers out loud after voice questions</label>
+    <div class="row"><button class="btn sm" id="saveSettings">Save</button><button class="btn ghost sm" id="clearHist">Clear chat history</button></div>
+  </div>
+</dialog>
+
+<dialog id="preview">
+  <div class="dlg-h"><h3>Website preview</h3><button class="icon-btn" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <iframe id="previewFrame" sandbox="allow-scripts allow-forms allow-modals" title="Code preview"></iframe>
+</dialog>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/4.3.0/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.0.6/purify.min.js"></script>
+<script>
+/* =========================================================
+   OWNER SETTINGS — change these before you go live
+   ========================================================= */
+const BRAND   = "NOVA AI";
+const UPI_ID  = "yourname@upi";              // where customers pay
+const CONTACT = "WhatsApp +91 95921 89692";   // where customers send the payment screenshot
+const PLANS = {
+  free:    { name:"Free",    price:0,   chats:20, video:15,  images:2, bots:false, api:false,
+             model:"llama-3.1-8b-instant",    web:"groq/compound-mini" },
+  pro:     { name:"Pro",     price:100, chats:30, video:20,  images:4, bots:true,  api:true,
+             model:"llama-3.3-70b-versatile", web:"groq/compound" },
+  premium: { name:"Premium", price:250, chats:50, video:120, images:4, bots:true,  api:true,
+             model:"openai/gpt-oss-120b",     web:"groq/compound" },
+  // Only for you, the owner: everything unlocked, no daily limit, never expires.
+  owner:   { name:"Owner",   price:0,   chats:Infinity, video:120, images:4, bots:true, api:true,
+             model:"openai/gpt-oss-120b",     web:"groq/compound" },
+};
+const VISION_MODEL = "meta-llama/llama-4-scout-17b-16e-instruct";
+
+/* ========================================================= */
+const $ = (s, r=document) => r.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const load = (k, d) => { try { const v = localStorage.getItem("nova_"+k); return v ? JSON.parse(v) : d; } catch { return d; } };
+const save = (k, v) => { try { localStorage.setItem("nova_"+k, JSON.stringify(v)); } catch {} };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const todayKey = () => new Date().toLocaleDateString("en-CA");
+
+const S = {
+  view: "chat", mode: "chat", backend: false,
+  lic: load("lic", null), voiceLang: load("voiceLang", "en-IN"), autoSpeak: load("autoSpeak", true),
+  hist: load("hist", {}), bots: load("bots", []), codeLang: "Python", attach: null, busy: false, lastVoice: false,
+};
+
+function planKey() {
+  if (S.lic && S.lic.exp > Date.now() && PLANS[S.lic.plan]) return S.lic.plan;
+  return "free";
+}
+const plan = () => PLANS[planKey()];
+function usage() { let u = load("usage", { d: todayKey(), n: 0 }); if (u.d !== todayKey()) u = { d: todayKey(), n: 0 }; return u; }
+const chatsLeft = () => Math.max(0, plan().chats - usage().n);
+function spendChats(n = 1) {
+  if (planKey() === "owner") return true;
+  if (chatsLeft() < n) {
+    toast(`You've used today's ${plan().chats} chats. Upgrade for more, or come back tomorrow.`);
+    return false;
+  }
+  const u = usage(); u.n += n; save("usage", u); renderMeters(); return true;
+}
+
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove("show"), 3600); }
+async function copy(text) {
+  try { await navigator.clipboard.writeText(text); toast("Copied"); }
+  catch { const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); toast("Copied"); }
+}
+
+/* ---------------- AI calls ---------------- */
+function pickModel(mode) {
+  const p = plan();
+  if (mode === "web") return p.web;
+  if (mode === "vision") return VISION_MODEL;
+  return p.model;
+}
+function serverProblem(status) {
+  if (location.protocol === "file:") return "You opened index.html from your computer, so the AI can't run here. Open your Vercel link instead (like nova-ai.vercel.app).";
+  if (status === 404) return "The server files weren't found (error 404). On GitHub, the api and lib folders must sit at the top level next to index.html. Re-upload them, then redeploy on Vercel.";
+  if (status === 405) return "This host can't run the server files. Host the site on Vercel, not GitHub Pages or another static host.";
+  return `${BRAND} can't reach its server right now${status ? " (error " + status + ")" : ""}. Check your internet and try again.`;
+}
+async function ai({ messages, mode = "chat", json = false }) {
+  await S.ready;
+  let r;
+  try {
+    r = await fetch("/api/chat", { method:"POST", headers:{ "Content-Type":"application/json" },
+      body: JSON.stringify({ messages, mode, json, license: S.lic?.code }) });
+  } catch { throw new Error(serverProblem(0)); }
+  const isJSON = (r.headers.get("content-type") || "").includes("json");
+  if (!isJSON) throw new Error(serverProblem(r.status));
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || serverProblem(r.status));
+  return d.text;
+}
+function parseJSON(text) {
+  try { return JSON.parse(text); } catch {}
+  const m = String(text).match(/\{[\s\S]*\}/); if (m) { try { return JSON.parse(m[0]); } catch {} }
+  throw new Error("The AI answer was not in the expected format. Please try again.");
+}
+
+/* ---------------- Navigation ---------------- */
+const ICONS = {
+  chat:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z"/>',
+  web:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+  code:'<path d="m8 8-4 4 4 4M16 8l4 4-4 4M14 5l-4 14"/>',
+  bots:'<rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4M9 14h.01M15 14h.01M2 13v3M22 13v3"/>',
+  survey:'<path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="m9 13 2 2 4-4"/>',
+  image:'<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/>',
+  video:'<rect x="2" y="6" width="14" height="12" rx="3"/><path d="m16 10 6-3v10l-6-3"/>',
+  api:'<path d="M15 7h3a5 5 0 0 1 0 10h-3M9 17H6A5 5 0 0 1 6 7h3M8 12h8"/>',
+  plans:'<path d="m12 2 3 7h7l-5.5 4.5 2 7.5L12 17l-6.5 4 2-7.5L2 9h7z"/>',
+};
+const VIEWS = [
+  { id:"chat",   label:"Chat",        sub:"Ask anything, by text or voice" },
+  { id:"web",    label:"Web Search",  sub:"Live answers searched from the internet" },
+  { id:"code",   label:"Coding",      sub:"Java, C#, C++, Python, Roblox Luau, websites, games, AI" },
+  { id:"bots",   label:"Chatbots",    sub:"Build your own bots and run them together", tag:"PRO" },
+  { id:"survey", label:"Surveys",     sub:"Quizzes and question sets in seconds" },
+  { id:"image",  label:"Images",      sub:"Realistic, 3D, animated and anime images" },
+  { id:"video",  label:"Video Studio",sub:"Text to video, image to video, extend a video" },
+  { id:"api",    label:"API",         sub:"Use this AI inside your own apps", tag:"PRO" },
+  { id:"plans",  label:"Plans",       sub:"Free, Pro ₹100 and Premium ₹250" },
+];
+function buildNav() {
+  $("#nav").innerHTML = VIEWS.map(v => `<button class="nav-btn" data-go="${v.id}"><svg viewBox="0 0 24 24">${ICONS[v.id]}</svg>${v.label}${v.tag ? `<span class="tag">${v.tag}</span>` : ""}</button>`).join("");
+}
+function go(id) {
+  const chatModes = ["chat","web","code"];
+  S.view = id;
+  document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("on", b.dataset.go === id || (id.startsWith("bot:") && b.dataset.go === "bots")));
+  document.querySelectorAll(".view").forEach(v => v.hidden = true);
+  const meta = VIEWS.find(v => v.id === id);
+  if (chatModes.includes(id) || id.startsWith("bot:")) {
+    S.mode = id; $("#v-chat").hidden = false;
+    if (id.startsWith("bot:")) { const b = S.bots.find(x => "bot:" + x.id === id); $("#viewTitle").textContent = b ? b.name : "Chatbot"; $("#viewSub").textContent = b ? b.role : ""; }
+    else { $("#viewTitle").textContent = meta.label; $("#viewSub").textContent = meta.sub; }
+    $("#langs").hidden = id !== "code";
+    $("#prompt").placeholder = id === "web" ? "Search the web… e.g. latest cricket score" : id === "code" ? `Describe the ${S.codeLang} code you need…` : `Message ${BRAND}…`;
+    $("#modeNote").textContent = id === "web" ? `Web search uses live internet results (${plan().name} plan).` : id === "code" ? (planKey() === "free" ? "Upgrade to Pro or Premium for more accurate code." : `High-accuracy coding on your ${plan().name} plan.`) : 'Say "open images" or "open video" to switch tools by voice.';
+    renderChat();
+  } else {
+    $("#v-" + id).hidden = false;
+    $("#viewTitle").textContent = meta ? meta.label : "Admin"; $("#viewSub").textContent = meta ? meta.sub : "Create unlock codes for paying customers";
+    ({ bots:renderBots, survey:renderSurvey, image:renderImages, video:renderVideo, api:renderApi, plans:renderPlans, admin:renderAdmin })[id]?.();
+  }
+}
+document.addEventListener("click", e => { const g = e.target.closest("[data-go]"); if (g) go(g.dataset.go); });
+
+function renderMeters() {
+  const p = plan(), k = planKey(), used = Math.min(usage().n, p.chats);
+  if (k === "owner") {
+    $("#meterTxt").textContent = "Unlimited"; $("#meterBar").style.width = "100%"; $("#chatsChip").textContent = "Unlimited chats";
+  } else {
+    $("#meterTxt").textContent = `${used} / ${p.chats}`;
+    $("#meterBar").style.width = (used / p.chats * 100) + "%";
+    $("#chatsChip").textContent = `${chatsLeft()} chats left`;
+  }
+  const c = $("#planChip"); c.textContent = p.name; c.className = "chip plan-" + (k === "owner" ? "premium" : k);
+}
+
+/* ---------------- Chat ---------------- */
+const LANGS = ["Python","Java","C#","C++","JavaScript","HTML/CSS website","Roblox Luau","C","Kotlin","Swift","Go","SQL"];
+function buildLangs() {
+  $("#langs").innerHTML = LANGS.map(l => `<button class="pill ${l === S.codeLang ? "on" : ""}" data-lang="${esc(l)}">${esc(l)}</button>`).join("");
+}
+$("#langs").addEventListener("click", e => { const b = e.target.closest("[data-lang]"); if (!b) return; S.codeLang = b.dataset.lang; buildLangs(); $("#prompt").placeholder = `Describe the ${S.codeLang} code you need…`; });
+
+function systemPrompt(mode) {
+  const acc = planKey() === "free" ? "" : " Be extremely accurate: think step by step, double-check facts and code, and handle edge cases.";
+  if (mode === "web") return `You are ${BRAND}, an assistant with live web search. Search the web for up-to-date information, answer clearly, and list the source links you used at the end.${acc}`;
+  if (mode === "code") return `You are ${BRAND}, an expert programmer in every language (Java, C#, C++, Python, JavaScript, Roblox Studio Luau, game development, websites, and AI/ML). The user prefers ${S.codeLang}. Give complete, runnable code in fenced code blocks with the language name, then short steps to run it. For Roblox, say which script type (Script, LocalScript, ModuleScript) and where to put it. For websites, give one complete HTML file when possible.${acc}`;
+  if (mode.startsWith("bot:")) { const b = S.bots.find(x => "bot:" + x.id === mode); if (b) return `You are "${b.name}", a custom chatbot made with ${BRAND}. Your purpose: ${b.role}. Stay focused on this purpose and be helpful.${acc}`; }
+  return `You are ${BRAND}, a friendly, smart assistant. Answer clearly with helpful formatting. Reply in the user's language (English, Hindi, Hinglish and others).${acc}`;
+}
+
+function md(text) {
+  let html;
+  if (window.marked && window.DOMPurify) html = DOMPurify.sanitize(marked.parse(text || ""));
+  else html = "<p>" + esc(text).replace(/\n/g, "<br>") + "</p>";
+  const box = document.createElement("div"); box.innerHTML = html;
+  box.querySelectorAll("pre > code").forEach(code => {
+    const lang = ((code.className.match(/language-(\S+)/) || [])[1] || "code").toLowerCase();
+    const wrap = document.createElement("div"); wrap.className = "codebox";
+    const canRun = ["html","htm","xml"].includes(lang) || /<html|<!doctype/i.test(code.textContent);
+    wrap.innerHTML = `<div class="codebar"><span>${esc(lang)}</span>${canRun ? '<button data-run>Preview</button>' : ""}<button data-copy>Copy</button></div>`;
+    const pre = code.parentElement; pre.replaceWith(wrap); wrap.appendChild(pre);
+  });
+  return box.innerHTML;
+}
+$("#msgs").addEventListener("click", e => {
+  const box = e.target.closest(".codebox");
+  if (e.target.matches("[data-copy]") && box) copy(box.querySelector("code").textContent);
+  if (e.target.matches("[data-run]") && box) { $("#previewFrame").srcdoc = box.querySelector("code").textContent; $("#preview").showModal(); }
+  const act = e.target.closest("[data-act]");
+  if (act) { const i = +act.dataset.i, m = (S.hist[S.mode] || [])[i]; if (!m) return;
+    if (act.dataset.act === "copy") copy(m.content); if (act.dataset.act === "speak") speak(m.content); }
+  const sug = e.target.closest(".sug"); if (sug) { $("#prompt").value = sug.dataset.p; send(); }
+});
+
+const SUGS = {
+  chat: [["Explain","Explain black holes like I'm 12"],["Plan","Make a 7-day study timetable for board exams"],["Write","Write a YouTube video script about saving money"],["Hindi","मुझे एक छोटी प्रेरक कहानी सुनाओ"]],
+  web:  [["News","What are today's top technology news headlines?"],["Prices","Current price of iPhone in India"],["Sports","Latest India cricket match result"],["Weather","Weather in Mumbai this week"]],
+  code: [["Roblox","Make a Roblox obby checkpoint and coin system"],["Website","Build a modern portfolio website in one HTML file"],["Java","Java program for a simple bank account system"],["Game","Make a snake game in HTML and JavaScript"]],
+};
+function renderChat() {
+  const list = S.hist[S.mode] || [];
+  if (!list.length) {
+    const isBot = S.mode.startsWith("bot:"); const b = isBot && S.bots.find(x => "bot:" + x.id === S.mode);
+    const sugs = SUGS[S.mode] || [];
+    $("#msgs").innerHTML = `<div class="welcome"><h2>${isBot ? esc(b?.name || "Your bot") + " is ready" : S.mode === "web" ? "Search the live web" : S.mode === "code" ? "What should we build?" : "Hello, I'm " + esc(BRAND)}</h2>
+      <p>${isBot ? esc(b?.role || "") : S.mode === "web" ? "Ask about news, prices, scores, or anything happening right now." : S.mode === "code" ? "Pick a language below and describe your program, game or website." : "Chat, search, code, make images and videos, all without logging in. Tap the mic to talk."}</p>
+      <div class="sugs">${sugs.map(([t, p]) => `<button class="sug" data-p="${esc(p)}"><b>${esc(t)}</b>${esc(p)}</button>`).join("")}</div></div>`;
+    return;
+  }
+  $("#msgs").innerHTML = list.map((m, i) => msgHTML(m, i)).join("");
+  $("#chatScroll").scrollTop = $("#chatScroll").scrollHeight;
+}
+function msgHTML(m, i) {
+  const ai_ = m.role === "assistant";
+  return `<div class="msg ${ai_ ? "ai" : "user"}"><div class="avatar">${ai_ ? "N" : "You".slice(0,1)}</div><div class="bubble">
+    ${m.image ? `<img class="att" src="${m.image}" alt="Attached image">` : ""}
+    ${ai_ ? md(m.content) : "<p>" + esc(m.content).replace(/\n/g, "<br>") + "</p>"}
+    ${ai_ && i >= 0 ? `<div class="msg-actions"><button data-act="copy" data-i="${i}">Copy</button><button data-act="speak" data-i="${i}">Listen</button></div>` : ""}
+  </div></div>`;
+}
+async function send() {
+  const ta = $("#prompt"); const text = ta.value.trim();
+  if (!text || S.busy) return;
+  if (!spendChats(1)) return;
+  const mode = S.mode; const list = S.hist[mode] = S.hist[mode] || [];
+  const userMsg = { role:"user", content:text }; if (S.attach) userMsg.image = S.attach;
+  list.push(userMsg); ta.value = ""; autosize(); clearAttach(); renderChat();
+  const typing = document.createElement("div"); typing.className = "msg ai";
+  typing.innerHTML = `<div class="avatar">N</div><div class="bubble"><span class="typing"><i></i><i></i><i></i></span></div>`;
+  $("#msgs").appendChild(typing); $("#chatScroll").scrollTop = 1e9;
+  S.busy = true; $("#sendBtn").disabled = true;
+  try {
+    const hasImg = !!userMsg.image;
+    const messages = [{ role:"system", content: systemPrompt(mode) }, ...list.slice(-16).map(m => {
+      if (m === userMsg && hasImg) return { role:"user", content:[{ type:"text", text:m.content }, { type:"image_url", image_url:{ url:m.image } }] };
+      return { role:m.role, content:m.content };
+    })];
+    const reply = await ai({ messages, mode: hasImg ? "vision" : (mode.startsWith("bot:") ? "chat" : mode) });
+    list.push({ role:"assistant", content: reply || "(No answer)" });
+    if (S.lastVoice && S.autoSpeak) speak(reply);
+  } catch (err) {
+    list.push({ role:"assistant", content: "⚠️ " + err.message });
+  } finally {
+    S.busy = false; S.lastVoice = false; $("#sendBtn").disabled = false;
+    list.forEach(m => { if (m.image && m.image.length > 200000) m.image = ""; });
+    S.hist[mode] = list.slice(-60); save("hist", S.hist); renderChat();
+  }
+}
+function autosize() { const t = $("#prompt"); t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight, 180) + "px"; }
+$("#prompt").addEventListener("input", autosize);
+$("#prompt").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } });
+$("#sendBtn").onclick = send;
+$("#attachBtn").onclick = () => $("#attachFile").click();
+$("#attachFile").onchange = async e => { const f = e.target.files[0]; if (!f) return; S.attach = await shrinkImage(f, 1024); $("#attachImg").src = S.attach; $("#attachPrev").hidden = false; e.target.value = ""; };
+$("#attachClear").onclick = clearAttach;
+function clearAttach() { S.attach = null; $("#attachPrev").hidden = true; }
+function shrinkImage(fileOrSrc, max) {
+  return new Promise((res, rej) => {
+    const img = new Image();
+    img.onload = () => { const r = Math.min(1, max / Math.max(img.width, img.height)); const c = document.createElement("canvas");
+      c.width = Math.round(img.width * r); c.height = Math.round(img.height * r); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      res(c.toDataURL("image/jpeg", .8)); };
+    img.onerror = () => rej(new Error("Could not read that image."));
+    img.src = typeof fileOrSrc === "string" ? fileOrSrc : URL.createObjectURL(fileOrSrc);
+  });
+}
+
+/* ---------------- Voice ---------------- */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null;
+function startVoice(btn, target, onDone) {
+  if (!SR) { toast("Voice input works in Chrome and Edge."); return; }
+  if (rec) { rec.stop(); return; }
+  rec = new SR(); rec.lang = S.voiceLang; rec.interimResults = true; let finalText = "";
+  rec.onresult = e => { let s = ""; for (const r of e.results) s += r[0].transcript; target.value = s; finalText = s; if (target === $("#prompt")) autosize(); };
+  rec.onerror = e => toast(e.error === "not-allowed" ? "Allow microphone access to use voice." : "Voice error: " + e.error);
+  rec.onend = () => { btn.classList.remove("live"); rec = null; if (finalText.trim()) onDone(finalText.trim()); };
+  btn.classList.add("live"); rec.start();
+}
+const VOICE_MAP = { chat:"chat", search:"web", web:"web", code:"code", coding:"code", bot:"bots", chatbot:"bots", survey:"survey", quiz:"survey", image:"image", picture:"image", photo:"image", video:"video", api:"api", plan:"plans", price:"plans", pricing:"plans", upgrade:"plans" };
+$("#micBtn").onclick = () => startVoice($("#micBtn"), $("#prompt"), text => {
+  const m = text.toLowerCase().match(/^(open|go to|show|switch to)\s+(.+)/);
+  if (m) { const key = Object.keys(VOICE_MAP).find(k => m[2].includes(k)); if (key) { $("#prompt").value = ""; go(VOICE_MAP[key]); toast("Opened " + VOICE_MAP[key]); return; } }
+  S.lastVoice = true; send();
+});
+function speak(text) {
+  if (!window.speechSynthesis) return toast("Your browser cannot read text aloud.");
+  speechSynthesis.cancel();
+  const clean = String(text).replace(/```[\s\S]*?```/g, " (code shown on screen) ").replace(/[#*_`>|-]/g, " ").slice(0, 3000);
+  const u = new SpeechSynthesisUtterance(clean); u.lang = S.voiceLang; speechSynthesis.speak(u);
+}
+
+/* ---------------- Locked screen ---------------- */
+function lockedHTML(feature, what) {
+  return `<div class="locked"><div class="lock"><svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
+    <h2>${feature} is a Pro feature</h2><p class="muted">${what}</p>
+    <div class="row" style="justify-content:center;margin-top:18px"><button class="btn" data-go="plans">See Pro ₹100 and Premium ₹250</button></div></div>`;
+}
+
+/* ---------------- Chatbots ---------------- */
+const BOT_COLORS = ["#7cf3ff","#ff6ad5","#ffc46b","#5df2a4","#a78bff","#ff9a6b"];
+const BOT_TEMPLATES = [
+  ["Study Buddy","Explains school topics simply, makes notes and asks practice questions."],
+  ["Insta Caption Pro","Writes catchy Instagram captions and hashtags for any photo idea."],
+  ["Shop Helper","Answers customer questions for a small online shop politely and briefly."],
+  ["Roblox Dev","Helps build Roblox Studio games with Luau scripts and step-by-step guidance."],
+];
+function renderBots() {
+  const body = $("#botsBody");
+  if (!plan().bots) { body.innerHTML = lockedHTML("Custom chatbots", "Create your own chatbots for different jobs, like a study helper, a caption writer or a shop assistant, and run several of them on one task at the same time."); return; }
+  body.innerHTML = `<div class="wrap stack">
+    <div class="grid2">
+      <div class="card stack">
+        <div><h3>Create a chatbot</h3><p class="small muted" style="margin:0">Give it a name and tell it its job.</p></div>
+        <div class="field"><label for="botName">Name</label><input class="input" id="botName" maxlength="40" placeholder="e.g. Study Buddy"></div>
+        <div class="field"><label for="botRole">What should it do?</label><textarea class="input" id="botRole" maxlength="600" placeholder="e.g. Explains Class 10 science simply and quizzes me"></textarea></div>
+        <div class="row"><button class="btn" id="botAdd">Create chatbot</button></div>
+        <div><span class="lbl">Quick start</span><div class="row" style="margin-top:8px">${BOT_TEMPLATES.map((t, i) => `<button class="pill" data-tpl="${i}">${esc(t[0])}</button>`).join("")}</div></div>
+      </div>
+      <div class="card stack">
+        <div><h3>Team task (multitasking)</h3><p class="small muted" style="margin:0">Tick some bots, give one task, and they all answer at once. Each bot uses one chat.</p></div>
+        <div class="field"><label for="teamTask">Task</label><textarea class="input" id="teamTask" placeholder="e.g. Plan the launch of my new T-shirt shop"></textarea></div>
+        <div class="row"><button class="btn" id="teamRun">Run selected bots</button></div>
+      </div>
+    </div>
+    <div><span class="lbl">Your chatbots (${S.bots.length})</span>
+      <div class="grid2" style="margin-top:10px">${S.bots.length ? S.bots.map((b, i) => `<div class="card bot">
+        <div class="bot-ico" style="background:${BOT_COLORS[i % BOT_COLORS.length]}">${esc(b.name[0] || "B")}</div>
+        <div class="grow"><h3>${esc(b.name)}</h3><p>${esc(b.role)}</p>
+          <div class="row"><button class="btn sm" data-go="bot:${b.id}">Chat</button><label class="row small"><input type="checkbox" data-team="${b.id}" checked> In team</label><button class="btn ghost sm" data-del="${b.id}">Delete</button></div></div></div>`).join("") : '<p class="muted">No chatbots yet. Create one or tap a quick start.</p>'}</div></div>
+    <div class="team-out" id="teamOut"></div></div>`;
+  $("#botAdd").onclick = () => {
+    const name = $("#botName").value.trim(), role = $("#botRole").value.trim();
+    if (!name || !role) return toast("Add a name and what the bot should do.");
+    S.bots.push({ id: Date.now().toString(36), name, role }); save("bots", S.bots); renderBots(); toast("Chatbot created");
+  };
+  body.querySelectorAll("[data-tpl]").forEach(b => b.onclick = () => { const t = BOT_TEMPLATES[b.dataset.tpl]; $("#botName").value = t[0]; $("#botRole").value = t[1]; });
+  body.querySelectorAll("[data-del]").forEach(b => b.onclick = () => { S.bots = S.bots.filter(x => x.id !== b.dataset.del); delete S.hist["bot:" + b.dataset.del]; save("bots", S.bots); save("hist", S.hist); renderBots(); });
+  $("#teamRun").onclick = async () => {
+    const task = $("#teamTask").value.trim(); const ids = [...body.querySelectorAll("[data-team]:checked")].map(c => c.dataset.team);
+    const bots = S.bots.filter(b => ids.includes(b.id));
+    if (!task) return toast("Write a task first."); if (!bots.length) return toast("Tick at least one chatbot.");
+    if (!spendChats(bots.length)) return;
+    const out = $("#teamOut");
+    out.innerHTML = bots.map(b => `<div class="card" id="to-${b.id}"><h3>${esc(b.name)}</h3><span class="typing"><i></i><i></i><i></i></span></div>`).join("");
+    await Promise.all(bots.map(async b => {
+      const el = $("#to-" + b.id);
+      try { const r = await ai({ messages:[{ role:"system", content: systemPrompt("bot:" + b.id) }, { role:"user", content: task }] }); el.innerHTML = `<h3>${esc(b.name)}</h3><div class="bubble" style="border:none;padding:0;background:none">${md(r)}</div>`; }
+      catch (e) { el.innerHTML = `<h3>${esc(b.name)}</h3><p class="muted">⚠️ ${esc(e.message)}</p>`; }
+    }));
+  };
+}
+
+/* ---------------- Surveys ---------------- */
+let survey = null;
+function renderSurvey() {
+  $("#surveyBody").innerHTML = `<div class="card stack">
+    <div class="field"><label for="svTopic">Topic</label><input class="input" id="svTopic" placeholder="e.g. Solar system, Indian history, or my podcast guest is a startup founder" value="${esc(survey?.topic || "")}"></div>
+    <div class="grid2">
+      <div class="field"><label for="svType">Type</label><select class="input" id="svType">
+        <option value="quiz">Knowledge quiz (test yourself)</option><option value="podcast">Podcast / interview questions</option><option value="feedback">Survey to send to people</option></select></div>
+      <div class="field"><label for="svCount">Questions</label><select class="input" id="svCount"><option>5</option><option selected>10</option><option>15</option><option>20</option></select></div>
+      <div class="field"><label for="svLevel">Level</label><select class="input" id="svLevel"><option>Easy</option><option selected>Medium</option><option>Hard</option></select></div>
+    </div>
+    <div class="row"><button class="btn" id="svGo">Generate in seconds</button><span class="small muted">Uses one chat.</span></div>
+  </div><div id="svOut" class="stack"></div>`;
+  $("#svGo").onclick = makeSurvey;
+  if (survey) drawSurvey();
+}
+async function makeSurvey() {
+  const topic = $("#svTopic").value.trim(), type = $("#svType").value, n = +$("#svCount").value, level = $("#svLevel").value;
+  if (!topic) return toast("Type a topic first.");
+  if (!spendChats(1)) return;
+  const shape = {
+    quiz: `{"title":string,"questions":[{"q":string,"options":[4 strings],"answer":index 0-3 of the correct option,"explain":one-sentence explanation}]}`,
+    podcast: `{"title":string,"questions":[{"q":string,"followup":a good follow-up question}]}`,
+    feedback: `{"title":string,"questions":[{"q":string,"type":"rating" or "choice" or "text","options":[strings, empty for text and rating]}]}`,
+  }[type];
+  const btn = $("#svGo"); btn.disabled = true; btn.textContent = "Generating…";
+  $("#svOut").innerHTML = `<div class="card"><span class="typing"><i></i><i></i><i></i></span></div>`;
+  try {
+    const text = await ai({ json:true, messages:[
+      { role:"system", content:"You create high-quality quizzes and surveys. Reply with JSON only." },
+      { role:"user", content:`Create a ${level.toLowerCase()} ${type === "quiz" ? "multiple-choice knowledge quiz" : type === "podcast" ? "set of podcast interview questions" : "survey to send to other people"} about "${topic}" with exactly ${n} questions. JSON shape: ${shape}` }] });
+    const d = parseJSON(text); if (!Array.isArray(d.questions)) throw new Error("No questions came back. Try again.");
+    survey = { topic, type, title: d.title || topic, questions: d.questions, picked: {} }; drawSurvey();
+  } catch (e) { $("#svOut").innerHTML = `<div class="card">⚠️ ${esc(e.message)}</div>`; }
+  finally { btn.disabled = false; btn.textContent = "Generate in seconds"; }
+}
+function surveyText() {
+  return survey.title + "\n\n" + survey.questions.map((q, i) => `${i + 1}. ${q.q}` +
+    (q.options?.length ? "\n" + q.options.map((o, j) => `   ${"ABCD"[j] || "-"}) ${o}`).join("\n") : "") +
+    (q.followup ? `\n   Follow-up: ${q.followup}` : "") + (q.type === "rating" ? "\n   Rating: 1 2 3 4 5" : "")).join("\n\n");
+}
+function drawSurvey() {
+  const s = survey, out = $("#svOut"); const right = Object.entries(s.picked).filter(([i, v]) => +v === +s.questions[i].answer).length;
+  out.innerHTML = `<div class="row" style="justify-content:space-between"><div><h2 class="section-h">${esc(s.title)}</h2>
+      ${s.type === "quiz" ? `<span class="muted">Score </span><span class="score">${right}/${s.questions.length}</span>` : `<span class="muted">${s.questions.length} questions</span>`}</div>
+    <button class="btn ghost sm" id="svCopy">Copy all as text</button></div>
+    ${s.questions.map((q, i) => `<div class="q"><span class="n">Q${i + 1}</span><h4>${esc(q.q)}</h4>
+      ${s.type === "quiz" ? `<div class="opts">${(q.options || []).map((o, j) => {
+          const p = s.picked[i]; const cls = p == null ? "" : (j === +q.answer ? "right" : (j === +p ? "wrong" : ""));
+          return `<button class="opt ${cls}" data-q="${i}" data-o="${j}" ${p != null ? "disabled" : ""}>${"ABCD"[j] || ""}. ${esc(o)}</button>`; }).join("")}</div>
+          ${s.picked[i] != null && q.explain ? `<div class="explain">${esc(q.explain)}</div>` : ""}`
+        : s.type === "podcast" ? `<div class="explain">Follow-up: ${esc(q.followup || "")}</div>`
+        : `<div class="explain">${q.type === "rating" ? "Answer: rating 1 to 5" : q.options?.length ? "Options: " + q.options.map(esc).join(" · ") : "Answer: short text"}</div>`}
+    </div>`).join("")}`;
+  $("#svCopy").onclick = () => copy(surveyText());
+  out.querySelectorAll(".opt").forEach(b => b.onclick = () => { s.picked[b.dataset.q] = +b.dataset.o; drawSurvey(); });
+}
+
+/* ---------------- Images ---------------- */
+const STYLES = {
+  "Realistic":"photorealistic photo, ultra detailed, natural lighting, sharp focus, 8k",
+  "3D render":"3D render, octane render, soft studio lighting, glossy materials, high detail",
+  "Animated":"animated movie still, Pixar-like 3D cartoon style, vibrant colors, expressive",
+  "Anime":"anime illustration, cel shading, detailed background, vivid colors",
+  "Cinematic":"cinematic film still, dramatic lighting, anamorphic lens, color graded",
+  "Pixel art":"pixel art, 16-bit retro game style, crisp pixels",
+};
+const SIZES = { "Square":[1024,1024], "Portrait":[768,1344], "Landscape":[1344,768] };
+let imgState = { style:"Realistic", size:"Square", items: [] };
+function imgUrl(prompt, style, w, h, seed) {
+  return `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt + ", " + STYLES[style])}?width=${w}&height=${h}&seed=${seed}&nologo=true&model=flux`;
+}
+function renderImages() {
+  const p = plan();
+  $("#imageBody").innerHTML = `<div class="card stack">
+    <div class="field"><label for="imgPrompt">Describe your image</label><textarea class="input" id="imgPrompt" placeholder="e.g. a tiger made of glowing glass walking through a neon jungle at night"></textarea></div>
+    <div><span class="lbl">Style</span><div class="row" style="margin-top:8px" id="imgStyles">${Object.keys(STYLES).map(s => `<button class="pill ${s === imgState.style ? "on" : ""}" data-s="${s}">${s}</button>`).join("")}</div></div>
+    <div class="grid2">
+      <div><span class="lbl">Shape</span><div class="row" style="margin-top:8px" id="imgSizes">${Object.keys(SIZES).map(s => `<button class="pill ${s === imgState.size ? "on" : ""}" data-z="${s}">${s}</button>`).join("")}</div></div>
+      <div class="field"><label for="imgCount">How many (max ${p.images} on ${p.name})</label><select class="input" id="imgCount">${Array.from({ length: p.images }, (_, i) => `<option>${i + 1}</option>`).join("")}</select></div>
+    </div>
+    <div class="row"><button class="btn" id="imgGo">Generate images</button><button class="btn ghost sm" id="imgMic">Speak prompt</button></div>
+  </div><div class="gallery" id="gallery"></div>`;
+  $("#imgStyles").onclick = e => { const b = e.target.closest("[data-s]"); if (b) { imgState.style = b.dataset.s; renderImagesKeep(); } };
+  $("#imgSizes").onclick = e => { const b = e.target.closest("[data-z]"); if (b) { imgState.size = b.dataset.z; renderImagesKeep(); } };
+  $("#imgGo").onclick = makeImages;
+  $("#imgMic").onclick = () => startVoice($("#imgMic"), $("#imgPrompt"), () => {});
+  drawGallery();
+}
+function renderImagesKeep() { const v = $("#imgPrompt").value; renderImages(); $("#imgPrompt").value = v; }
+function makeImages() {
+  const prompt = $("#imgPrompt").value.trim(); if (!prompt) return toast("Describe the image first.");
+  const n = +$("#imgCount").value; const [w, h] = SIZES[imgState.size];
+  const fresh = Array.from({ length: n }, () => ({ prompt, style: imgState.style, url: imgUrl(prompt, imgState.style, w, h, Math.floor(Math.random() * 1e9)) }));
+  imgState.items = [...fresh, ...imgState.items].slice(0, 24); drawGallery();
+}
+function drawGallery() {
+  const g = $("#gallery"); if (!g) return;
+  g.innerHTML = imgState.items.map((it, i) => `<div class="gimg"><div class="ph">Painting your image…</div>
+    <img src="${it.url}" alt="${esc(it.prompt)}" crossorigin="anonymous" hidden>
+    <div class="acts"><button class="btn sm" data-dl="${i}">Download</button><button class="btn ghost sm" data-anim="${i}">Animate into video</button></div></div>`).join("");
+  g.querySelectorAll("img").forEach(img => {
+    img.onload = () => { img.hidden = false; img.previousElementSibling.remove(); };
+    img.onerror = () => { const ph = img.previousElementSibling; if (ph) ph.textContent = "This image failed. Try again."; };
+  });
+  g.onclick = async e => {
+    const dl = e.target.closest("[data-dl]"), an = e.target.closest("[data-anim]");
+    if (dl) download(imgState.items[dl.dataset.dl].url, "nova-image.jpg");
+    if (an) { videoState.tab = "image"; videoState.imageSrc = imgState.items[an.dataset.anim].url; go("video"); }
+  };
+}
+async function download(url, name) {
+  try { const r = await fetch(url); const b = await r.blob(); const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+  catch { window.open(url, "_blank"); }
+}
+
+/* ---------------- Video Studio ---------------- */
+const videoState = { tab:"text", imageSrc:null, videoFile:null };
+const MOTIONS = { "zoom-in":"Slow zoom in", "zoom-out":"Slow zoom out", "pan-left":"Pan left", "pan-right":"Pan right", "rise":"Camera rise", "orbit":"Floating orbit" };
+function renderVideo() {
+  const p = plan(), t = videoState.tab;
+  $("#videoBody").innerHTML = `<div class="tabs">
+      <button class="pill ${t === "text" ? "on" : ""}" data-vt="text">Text to video</button>
+      <button class="pill ${t === "image" ? "on" : ""}" data-vt="image">Image to video</button>
+      <button class="pill ${t === "extend" ? "on" : ""}" data-vt="extend">Extend a video</button></div>
+    <div class="card stack">
+      ${t === "text" ? `<div class="field"><label for="vPrompt">What is the video about?</label><textarea class="input" id="vPrompt" placeholder="e.g. a little robot exploring a magical forest and finding a glowing flower"></textarea></div>
+        <div class="field"><label for="vStyle">Look</label><select class="input" id="vStyle">${Object.keys(STYLES).map(s => `<option>${s}</option>`).join("")}</select></div>` : ""}
+      ${t === "image" ? `<div class="field"><label for="vImg">Choose an image</label><input class="input" type="file" id="vImg" accept="image/*"></div>
+        ${videoState.imageSrc ? `<img src="${esc(videoState.imageSrc)}" alt="Selected image" style="max-height:200px;border-radius:12px;width:auto" crossorigin="anonymous">` : ""}
+        <div class="field"><label for="vMotion">Camera motion</label><select class="input" id="vMotion">${Object.entries(MOTIONS).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select></div>` : ""}
+      ${t === "extend" ? `<div class="field"><label for="vFile">Upload your video</label><input class="input" type="file" id="vFile" accept="video/*"></div>
+        <p class="small muted" style="margin:0">${BRAND} looks at your video, works out its topic and style, and adds new matching scenes to the end. No extra prompt needed.</p>` : ""}
+      <div class="grid2">
+        <div class="field"><label for="vDur">${t === "extend" ? "Seconds to add" : "Length"}: <b id="vDurTxt">${Math.min(10, p.video)}s</b> (max ${fmtSec(p.video)} on ${p.name})</label><input type="range" id="vDur" min="3" max="${p.video}" value="${Math.min(10, p.video)}"></div>
+        ${t !== "extend" ? `<div class="field"><label for="vAspect">Shape</label><select class="input" id="vAspect"><option value="land">Landscape 16:9 (YouTube)</option><option value="port">Portrait 9:16 (Reels, Shorts)</option><option value="sq">Square 1:1</option></select></div>` : "<div></div>"}
+      </div>
+      <div class="row"><button class="btn" id="vGo">Create video</button><span class="small muted" id="vNote">Keep this tab open while the video records.</span></div>
+      <div class="progress" hidden id="vProg"><i></i></div><div class="small muted" id="vStatus"></div><div class="thumbs" id="vThumbs"></div>
+    </div><div id="vOut"></div>`;
+  document.querySelectorAll("[data-vt]").forEach(b => b.onclick = () => { videoState.tab = b.dataset.vt; renderVideo(); });
+  $("#vDur").oninput = e => $("#vDurTxt").textContent = fmtSec(+e.target.value);
+  if ($("#vImg")) $("#vImg").onchange = e => { const f = e.target.files[0]; if (f) { videoState.imageSrc = URL.createObjectURL(f); renderVideo(); } };
+  if ($("#vFile")) $("#vFile").onchange = e => { videoState.videoFile = e.target.files[0] || null; };
+  $("#vGo").onclick = () => ({ text: videoFromText, image: videoFromImage, extend: extendVideo })[t]();
+}
+const fmtSec = s => s >= 60 ? `${Math.floor(s / 60)}m ${s % 60 ? s % 60 + "s" : ""}`.trim() : s + "s";
+const aspectWH = a => ({ land:[1280,720], port:[720,1280], sq:[960,960] })[a] || [1280,720];
+function vStatus(t, p) { $("#vStatus").textContent = t; if (p != null) { $("#vProg").hidden = false; $("#vProg i").style.width = Math.round(p * 100) + "%"; } }
+function loadImg(src) { return new Promise((res, rej) => { const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => res(i); i.onerror = () => rej(new Error("An image failed to load.")); i.src = src; }); }
+async function loadImgRetry(makeUrl, tries = 3) { for (let k = 0; k < tries; k++) { try { return await loadImg(makeUrl(k)); } catch (e) { if (k === tries - 1) throw e; await sleep(1500); } } }
+
+async function videoFromText() {
+  const prompt = $("#vPrompt").value.trim(); if (!prompt) return toast("Describe the video first.");
+  if (!spendChats(1)) return;
+  const dur = +$("#vDur").value, style = $("#vStyle").value, [w, h] = aspectWH($("#vAspect").value);
+  const n = Math.max(2, Math.min(30, Math.round(dur / 4)));
+  lockVideo(true);
+  try {
+    vStatus("Writing the scenes…", .02);
+    const d = parseJSON(await ai({ json:true, messages:[{ role:"system", content:"You are a film director. Reply with JSON only." },
+      { role:"user", content:`Plan ${n} consecutive shots for a short video about: "${prompt}". Keep the same characters, colors and setting so it feels like one continuous story. Each shot is a detailed image prompt under 35 words. JSON: {"scenes":[strings]}` }] }));
+    const scenes = (d.scenes || []).slice(0, n); if (!scenes.length) throw new Error("No scenes came back. Try again.");
+    const imgs = await loadScenes(scenes, style, w, h);
+    await recordAndShow(imgs.map((img, i) => ({ type:"image", img, dur: dur / imgs.length, motion: Object.keys(MOTIONS)[i % 6] })), w, h, prompt);
+  } catch (e) { vStatus("⚠️ " + e.message); } finally { lockVideo(false); }
+}
+async function loadScenes(scenes, style, w, h) {
+  const out = new Array(scenes.length); let done = 0; $("#vThumbs").innerHTML = "";
+  vStatus(`Painting scenes 0/${scenes.length}…`, .05);
+  const seed = Math.floor(Math.random() * 1e6);
+  for (let i = 0; i < scenes.length; i += 4) {
+    await Promise.all(scenes.slice(i, i + 4).map(async (sc, j) => {
+      const k = i + j;
+      out[k] = await loadImgRetry(t => imgUrl(sc, style, w, h, seed + k + t * 1000));
+      done++; vStatus(`Painting scenes ${done}/${scenes.length}…`, .05 + .35 * done / scenes.length);
+      const th = document.createElement("img"); th.src = out[k].src; th.alt = sc; $("#vThumbs").appendChild(th);
+    }));
+  }
+  return out;
+}
+async function videoFromImage() {
+  if (!videoState.imageSrc) return toast("Choose an image first.");
+  const dur = +$("#vDur").value, [w, h] = aspectWH($("#vAspect").value), motion = $("#vMotion").value;
+  lockVideo(true);
+  try {
+    vStatus("Loading image…", .05);
+    const img = await loadImg(videoState.imageSrc);
+    const segs = dur <= 10 ? [{ type:"image", img, dur, motion }]
+      : Array.from({ length: Math.ceil(dur / 8) }, (_, i, a) => ({ type:"image", img, dur: dur / a.length, motion: i === 0 ? motion : Object.keys(MOTIONS)[(Object.keys(MOTIONS).indexOf(motion) + i) % 6] }));
+    await recordAndShow(segs, w, h, "animated");
+  } catch (e) { vStatus("⚠️ " + e.message); } finally { lockVideo(false); }
+}
+async function extendVideo() {
+  const f = videoState.videoFile; if (!f) return toast("Upload a video first.");
+  if (!spendChats(1)) return;
+  const add = +$("#vDur").value;
+  lockVideo(true);
+  try {
+    vStatus("Watching your video…", .03);
+    const v = document.createElement("video"); v.src = URL.createObjectURL(f); v.muted = true; v.playsInline = true; v.preload = "auto";
+    await new Promise((res, rej) => { v.onloadeddata = res; v.onerror = () => rej(new Error("This video format can't be read. Try an MP4 file.")); });
+    const vw = v.videoWidth, vh = v.videoHeight; const w = 1280, h = Math.round(1280 * vh / vw / 2) * 2;
+    const frames = [];
+    for (const at of [.15, .5, .9]) {
+      v.currentTime = v.duration * at; await new Promise(r => v.onseeked = r);
+      const c = document.createElement("canvas"); const r = Math.min(1, 512 / Math.max(vw, vh)); c.width = vw * r; c.height = vh * r;
+      c.getContext("2d").drawImage(v, 0, 0, c.width, c.height); frames.push(c.toDataURL("image/jpeg", .7));
+    }
+    const n = Math.max(2, Math.min(30, Math.round(add / 4)));
+    vStatus("Working out the topic and planning new scenes…", .08);
+    const d = parseJSON(await ai({ mode:"vision", json:true, messages:[{ role:"user", content:[
+      { type:"text", text:`These are 3 frames from the start, middle and end of a video. Work out its topic, visual style and setting. Then plan ${n} new shots that continue the video naturally after the last frame, keeping the same style, characters and colors. Each shot is a detailed image prompt under 35 words. Reply with JSON only: {"topic":string,"style":string,"scenes":[strings]}` },
+      ...frames.map(url => ({ type:"image_url", image_url:{ url } }))] }] }));
+    const scenes = (d.scenes || []).slice(0, n); if (!scenes.length) throw new Error("Could not plan new scenes. Try again.");
+    vStatus(`Topic: ${d.topic || "found"}. Painting new scenes…`, .1);
+    const imgs = await loadScenes(scenes.map(s => s + (d.style ? ", " + d.style : "")), "Cinematic", w, h);
+    const segs = [{ type:"video", el:v, dur: Math.min(v.duration, 300) }, ...imgs.map((img, i) => ({ type:"image", img, dur: add / imgs.length, motion: Object.keys(MOTIONS)[i % 6] }))];
+    await recordAndShow(segs, w, h, d.topic || "extended");
+  } catch (e) { vStatus("⚠️ " + e.message); } finally { lockVideo(false); }
+}
+function lockVideo(on) { const b = $("#vGo"); if (b) { b.disabled = on; b.textContent = on ? "Working…" : "Create video"; } }
+async function recordAndShow(segs, w, h, name) {
+  const total = segs.reduce((a, s) => a + s.dur, 0);
+  const { blob, ext } = await renderClip(segs, w, h, p => vStatus(`Recording video… ${Math.round(p * total)}s of ${Math.round(total)}s`, .4 + .6 * p));
+  const url = URL.createObjectURL(blob);
+  vStatus("Done! Your video is ready.", 1);
+  $("#vOut").innerHTML = `<video class="out" src="${url}" controls autoplay loop playsinline></video>
+    <div class="row" style="margin-top:12px"><a class="btn" href="${url}" download="nova-${String(name).replace(/[^a-z0-9]+/gi, "-").slice(0, 30)}.${ext}">Download video</a>
+    <span class="small muted">${ext.toUpperCase()} file · ${Math.round(total)}s · ${w}×${h}</span></div>`;
+}
+function renderClip(segs, w, h, onProgress) {
+  return new Promise(async (resolve, reject) => {
+    const mime = ["video/mp4;codecs=avc1","video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"].find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m));
+    if (!mime) return reject(new Error("This browser can't record video. Use Chrome or Edge on a computer or Android."));
+    const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d");
+    const stream = c.captureStream(30); const recd = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 8e6 });
+    const chunks = []; recd.ondataavailable = e => e.data.size && chunks.push(e.data);
+    recd.onstop = () => { stream.getTracks().forEach(t => t.stop()); resolve({ blob: new Blob(chunks, { type: mime.split(";")[0] }), ext: mime.includes("mp4") ? "mp4" : "webm" }); };
+    x.fillStyle = "#000"; x.fillRect(0, 0, w, h); recd.start(250);
+    const total = segs.reduce((a, s) => a + s.dur, 0); let elapsed = 0;
+    try {
+      for (const s of segs) {
+        const snap = document.createElement("canvas"); snap.width = w; snap.height = h; snap.getContext("2d").drawImage(c, 0, 0);
+        await playSeg(s, x, w, h, snap, t => onProgress(Math.min(1, (elapsed + t) / total)));
+        elapsed += s.dur;
+      }
+    } catch (e) { recd.stop(); return reject(e); }
+    recd.stop();
+  });
+}
+function playSeg(s, x, w, h, snap, prog) {
+  return new Promise(async resolve => {
+    if (s.type === "video") { s.el.currentTime = 0; await new Promise(r => { s.el.onseeked = r; setTimeout(r, 800); }); try { await s.el.play(); } catch {} }
+    const start = performance.now(), fade = Math.min(.8, s.dur / 3);
+    const frame = now => {
+      const t = (now - start) / 1000, k = Math.min(1, t / s.dur);
+      if (s.type === "image") drawMotion(x, s.img, w, h, s.motion, k); else drawCover(x, s.el, w, h, 1, 0, 0);
+      if (t < fade) { x.globalAlpha = 1 - t / fade; x.drawImage(snap, 0, 0); x.globalAlpha = 1; }
+      if (s.type === "image") vignette(x, w, h);
+      prog(Math.min(t, s.dur));
+      if (t >= s.dur || (s.type === "video" && s.el.ended)) { if (s.type === "video") s.el.pause(); resolve(); }
+      else requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  });
+}
+function drawCover(x, src, w, h, s, dx, dy) {
+  const iw = src.videoWidth || src.naturalWidth || src.width, ih = src.videoHeight || src.naturalHeight || src.height;
+  const r = Math.max(w / iw, h / ih) * s, dw = iw * r, dh = ih * r;
+  x.drawImage(src, (w - dw) / 2 + dx, (h - dh) / 2 + dy, dw, dh);
+}
+function drawMotion(x, img, w, h, m, k) {
+  const e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+  let s = 1.1, dx = 0, dy = 0;
+  if (m === "zoom-in") s = 1 + .22 * e;
+  else if (m === "zoom-out") s = 1.22 - .22 * e;
+  else if (m === "pan-left") { s = 1.2; dx = (.5 - e) * .16 * w; }
+  else if (m === "pan-right") { s = 1.2; dx = (e - .5) * .16 * w; }
+  else if (m === "rise") { s = 1.18; dy = (e - .5) * .12 * h; }
+  else if (m === "orbit") { s = 1.16 + .04 * Math.sin(e * Math.PI); dx = Math.sin(e * Math.PI * 2) * .04 * w; dy = Math.cos(e * Math.PI * 2) * .03 * h; }
+  x.fillStyle = "#000"; x.fillRect(0, 0, w, h); drawCover(x, img, w, h, s, dx, dy);
+}
+function vignette(x, w, h) {
+  const g = x.createRadialGradient(w / 2, h / 2, Math.min(w, h) * .35, w / 2, h / 2, Math.max(w, h) * .75);
+  g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,.45)"); x.fillStyle = g; x.fillRect(0, 0, w, h);
+}
+
+/* ---------------- API ---------------- */
+function renderApi() {
+  if (!plan().api) { $("#apiBody").innerHTML = lockedHTML("Your own API", `Get a personal API key and use ${BRAND} inside your own apps, websites, bots and games.`); return; }
+  const key = S.lic?.code || "nova_YOUR_KEY (buy a plan on your live site to get a real key)";
+  const ep = location.origin.startsWith("http") ? location.origin + "/api/chat" : "https://your-site.vercel.app/api/chat";
+  const curl = `curl ${ep} \\\n  -H "Authorization: Bearer ${key}" \\\n  -H "Content-Type: application/json" \\\n  -d '{"messages":[{"role":"user","content":"Hello!"}]}'`;
+  const js = `const res = await fetch("${ep}", {\n  method: "POST",\n  headers: { "Authorization": "Bearer ${key}", "Content-Type": "application/json" },\n  body: JSON.stringify({ messages: [{ role: "user", content: "Hello!" }] })\n});\nconst data = await res.json();\nconsole.log(data.text);`;
+  const py = `import requests\nr = requests.post("${ep}",\n    headers={"Authorization": "Bearer ${key}"},\n    json={"messages": [{"role": "user", "content": "Hello!"}]})\nprint(r.json()["text"])`;
+  const block = (lang, code) => `<div class="codebox"><div class="codebar"><span>${lang}</span><button data-c="${esc(code)}">Copy</button></div><pre><code>${esc(code)}</code></pre></div>`;
+  $("#apiBody").innerHTML = `<div class="stack">
+    <div class="card stack"><h3>Your API key</h3><div class="keybox">${esc(key)}</div>
+      <div class="row"><button class="btn sm" data-c="${esc(key)}">Copy key</button><span class="small muted">Valid until ${S.lic ? new Date(S.lic.exp).toLocaleDateString("en-IN") : "you buy a plan"}. Keep it secret.</span></div></div>
+    <div class="card stack"><h3>Endpoint</h3><div class="keybox">POST ${esc(ep)}</div>
+      <p class="small muted" style="margin:0">Send <code>messages</code> (role and content). Optional <code>mode</code>: "chat", "web" (live search) or "vision". Response: <code>{"text": "..."}</code>.</p></div>
+    ${block("curl", curl)}${block("javascript", js)}${block("python", py)}</div>`;
+  $("#apiBody").onclick = e => { const b = e.target.closest("[data-c]"); if (b) copy(b.dataset.c); };
+}
+
+/* ---------------- Plans ---------------- */
+function renderPlans() {
+  const cur = planKey();
+  const feat = (ok, t) => `<li class="${ok ? "" : "no"}">${t}</li>`;
+  const card = (k, extra, badge) => { const p = PLANS[k]; return `<div class="plan ${extra}" data-tilt>
+    ${badge ? `<span class="badge">${badge}</span>` : ""}<h3>${p.name}</h3>
+    <div class="price">₹${p.price}<small>${p.price ? " / month" : " forever"}</small></div>
+    <ul>${feat(1, `${p.chats} chats per day`)}${feat(1, "Live web search")}${feat(1, k === "free" ? "Coding help in every language" : k === "pro" ? "High-accuracy code" : "Most accurate answers and code")}
+      ${feat(1, "Surveys and quizzes in seconds")}${feat(1, `Images: up to ${p.images} at once`)}${feat(1, `Videos up to ${fmtSec(p.video)}`)}${feat(1, "Voice control")}
+      ${feat(p.bots, "Create your own chatbots")}${feat(p.api, "Your own API key")}</ul>
+    ${cur === "owner" ? `<button class="btn ghost" disabled>Free for you (owner)</button>` : cur === k ? `<button class="btn ghost" disabled>Your current plan</button>` : k === "free" ? `<button class="btn ghost" disabled>Included</button>` : `<button class="btn" data-buy="${k}">Get ${p.name}</button>`}</div>`; };
+  const ownerNote = cur === "owner" ? `<div class="card" style="margin-bottom:18px;border-color:rgba(255,196,107,.55)"><h3>You're the owner</h3><p class="muted" style="margin:0">Every plan is free for you for life: all features, unlimited chats, 2-minute videos, chatbots and API.</p></div>` : "";
+  $("#plansBody").innerHTML = `${ownerNote}<div class="plans">${card("free", "")}${card("pro", "hot", "BEST VALUE")}${card("premium", "gold", "MOST POWERFUL")}</div>
+    <div class="card stack paybox" id="paybox" hidden></div>
+    <div class="card stack paybox"><h3>Already paid?</h3><div class="row"><input class="input" id="codeIn" placeholder="Paste your unlock code (nova_…)" style="flex:1;min-width:200px"><button class="btn" id="codeGo">Unlock</button></div>
+      ${S.lic ? `<p class="small muted" style="margin:0">Active: ${PLANS[S.lic.plan]?.name} ${S.lic.plan === "owner" ? "for life" : "until " + new Date(S.lic.exp).toLocaleDateString("en-IN")}.</p>` : ""}</div>`;
+  document.querySelectorAll("[data-tilt]").forEach(el => {
+    el.onmousemove = e => { const r = el.getBoundingClientRect(); const px = (e.clientX - r.left) / r.width - .5, py = (e.clientY - r.top) / r.height - .5; el.style.transform = `rotateY(${px * 12}deg) rotateX(${-py * 12}deg) translateZ(10px)`; };
+    el.onmouseleave = () => el.style.transform = "";
+  });
+  document.querySelectorAll("[data-buy]").forEach(b => b.onclick = () => {
+    const p = PLANS[b.dataset.buy], box = $("#paybox"); box.hidden = false;
+    box.innerHTML = `<h3>Get ${p.name} for ₹${p.price}/month</h3>
+      <p class="muted" style="margin:0">1. Pay <b>₹${p.price}</b> by UPI (GPay, PhonePe, Paytm) to:</p>
+      <div class="row"><div class="upi">${esc(UPI_ID)}</div><button class="btn ghost sm" id="upiCopy">Copy UPI ID</button></div>
+      <p class="muted" style="margin:0">2. Send the payment screenshot to <b>${esc(CONTACT)}</b>.</p>
+      <p class="muted" style="margin:0">3. You'll get an unlock code. Paste it below to activate ${p.name}.</p>`;
+    $("#upiCopy").onclick = () => copy(UPI_ID); box.scrollIntoView({ behavior:"smooth" });
+  });
+  $("#codeGo").onclick = unlock;
+}
+async function unlock() {
+  const code = $("#codeIn").value.trim(); if (!code) return toast("Paste your code first.");
+  await S.ready;
+  if (!S.backend) return toast(serverProblem(0));
+  try {
+    const r = await fetch("/api/license", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ action:"verify", code }) });
+    const d = await r.json(); if (!d.ok) throw new Error(d.error || "Invalid code.");
+    S.lic = { code, plan: d.plan, exp: d.exp }; save("lic", S.lic); renderMeters(); renderPlans(); toast(`${PLANS[d.plan].name} unlocked. Enjoy!`);
+  } catch (e) { toast(e.message); }
+}
+
+/* ---------------- Admin (yoursite.com/#admin) ---------------- */
+function renderAdmin() {
+  const isOwner = planKey() === "owner";
+  $("#adminBody").innerHTML = `<div class="card stack" style="max-width:560px;margin-bottom:18px;border-color:rgba(255,196,107,.55)">
+    <h3>Owner access</h3>
+    <p class="small muted" style="margin:0">${isOwner ? "This browser has your lifetime Owner pass. Every plan is free for you, with unlimited chats." : "Enter your admin password to unlock every plan for yourself, free for life, with no daily limit. Do this once on each device you use."}</p>
+    <div class="field"><label for="ownTok">Admin password (ADMIN_TOKEN)</label><input class="input" id="ownTok" type="password" autocomplete="off"></div>
+    <div class="row"><button class="btn" id="ownGo">${isOwner ? "Renew owner pass" : "Make me the owner"}</button></div></div>
+  <div class="card stack" style="max-width:560px">
+    <h3>Create an unlock code</h3><p class="small muted" style="margin:0">After a customer pays, make a code here and send it to them. The code is also their API key.</p>
+    <div class="field"><label for="adTok">Admin password (ADMIN_TOKEN)</label><input class="input" id="adTok" type="password" autocomplete="off"></div>
+    <div class="grid2"><div class="field"><label for="adPlan">Plan</label><select class="input" id="adPlan"><option value="pro">Pro ₹100</option><option value="premium">Premium ₹250</option></select></div>
+      <div class="field"><label for="adDays">Days</label><input class="input" id="adDays" type="number" value="30" min="1" max="400"></div></div>
+    <div class="field"><label for="adName">Customer name or phone (for your records)</label><input class="input" id="adName" maxlength="40"></div>
+    <div class="row"><button class="btn" id="adGo">Create code</button></div><div id="adOut"></div></div>`;
+  $("#ownGo").onclick = async () => {
+    await S.ready; if (!S.backend) return toast(serverProblem(0));
+    try {
+      const r = await fetch("/api/license", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ action:"owner", adminToken: $("#ownTok").value }) });
+      const d = await r.json(); if (!d.ok) throw new Error(d.error || "Failed");
+      S.lic = { code: d.code, plan: "owner", exp: d.exp }; save("lic", S.lic); renderMeters(); renderAdmin();
+      toast("You're the owner now. Every plan is free for you for life.");
+    } catch (e) { toast(e.message); }
+  };
+  $("#adGo").onclick = async () => {
+    await S.ready; if (!S.backend) return toast(serverProblem(0));
+    try {
+      const r = await fetch("/api/license", { method:"POST", headers:{ "Content-Type":"application/json" },
+        body: JSON.stringify({ action:"mint", adminToken: $("#adTok").value, plan: $("#adPlan").value, days: +$("#adDays").value, name: $("#adName").value }) });
+      const d = await r.json(); if (!d.ok) throw new Error(d.error || "Failed");
+      $("#adOut").innerHTML = `<div class="keybox">${esc(d.code)}</div><button class="btn sm" style="margin-top:8px" id="adCopy">Copy code</button>`;
+      $("#adCopy").onclick = () => copy(d.code);
+    } catch (e) { toast(e.message); }
+  };
+}
+
+/* ---------------- Settings ---------------- */
+function openSettings() {
+  $("#voiceLang").value = S.voiceLang; $("#autoSpeak").checked = S.autoSpeak;
+  $("#settings").showModal();
+}
+$("#settingsBtn").onclick = openSettings;
+document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => b.closest("dialog").close());
+$("#saveSettings").onclick = () => {
+  S.voiceLang = $("#voiceLang").value; S.autoSpeak = $("#autoSpeak").checked;
+  save("voiceLang", S.voiceLang); save("autoSpeak", S.autoSpeak);
+  $("#settings").close(); renderMeters(); go(S.view); toast("Settings saved");
+};
+$("#clearHist").onclick = () => { S.hist = {}; save("hist", S.hist); renderChat(); toast("Chat history cleared"); };
+
+async function detectServer() {
+  let status = 0;
+  try {
+    const r = await fetch("/api/license", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ action:"ping" }) });
+    status = r.status;
+    const d = await r.json(); S.backend = !!d.ok;
+    const missing = ["groqKey:GROQ_API_KEY", "licenseSecret:LICENSE_SECRET", "admin:ADMIN_TOKEN"].filter(x => !d[x.split(":")[0]]).map(x => x.split(":")[1]);
+    $("#srvDot").className = "dot " + (missing.length ? "bad" : "ok");
+    $("#srvTxt").textContent = missing.length ? `Server found, but these are not set in Vercel: ${missing.join(", ")}. Add them, then redeploy.` : `${BRAND} is online.`;
+  } catch {
+    S.backend = false; $("#srvDot").className = "dot bad";
+    $("#srvTxt").textContent = serverProblem(status);
+  }
+  renderMeters(); go(S.view);
+}
+
+/* ---------------- 3D background ---------------- */
+function init3D() {
+  if (!window.THREE) return;
+  const canvas = $("#bg3d"); let renderer;
+  try { renderer = new THREE.WebGLRenderer({ canvas, antialias:true, alpha:true }); } catch { return; }
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(45, 1, .1, 100); cam.position.z = 6;
+  const uni = { t:{ value:0 } };
+  const orb = new THREE.Mesh(new THREE.IcosahedronGeometry(1.5, 48), new THREE.ShaderMaterial({ uniforms: uni, transparent:true,
+    vertexShader:`uniform float t; varying vec3 vN; varying vec3 vP;
+      void main(){ vec3 p=position; float d=sin(p.x*2.6+t)*sin(p.y*3.1+t*1.3)*sin(p.z*2.2+t*.8)*.22; p+=normal*d;
+        vN=normalize(normalMatrix*normal); vP=p; gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.); }`,
+    fragmentShader:`uniform float t; varying vec3 vN; varying vec3 vP;
+      void main(){ float f=pow(1.-abs(dot(vN,vec3(0.,0.,1.))),2.2);
+        vec3 iri=.5+.5*cos(6.2831*(vec3(.0,.33,.67)+dot(vN,vec3(.4,.6,.2))*1.4+length(vP)*.6+t*.08));
+        vec3 base=vec3(.05,.04,.16); vec3 col=mix(base,iri,.35+f*.75); col+=f*vec3(.5,.9,1.)*.5;
+        gl_FragColor=vec4(col,.92); }` }));
+  scene.add(orb);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(2.4, .012, 8, 200), new THREE.MeshBasicMaterial({ color:0x7cf3ff, transparent:true, opacity:.5 }));
+  ring.rotation.x = 1.2; scene.add(ring);
+  const ring2 = new THREE.Mesh(new THREE.TorusGeometry(2.8, .008, 8, 200), new THREE.MeshBasicMaterial({ color:0xff6ad5, transparent:true, opacity:.35 }));
+  ring2.rotation.x = 1.9; ring2.rotation.y = .5; scene.add(ring2);
+  const pts = new Float32Array(1800 * 3); for (let i = 0; i < pts.length; i++) pts[i] = (Math.random() - .5) * 30;
+  const pg = new THREE.BufferGeometry(); pg.setAttribute("position", new THREE.BufferAttribute(pts, 3));
+  const stars = new THREE.Points(pg, new THREE.PointsMaterial({ color:0xbfb8ff, size:.035, transparent:true, opacity:.8 })); scene.add(stars);
+  let mx = 0, my = 0; addEventListener("pointermove", e => { mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5; });
+  const resize = () => { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
+    orb.position.x = ring.position.x = ring2.position.x = w > 860 ? 2.2 : 0; orb.position.y = ring.position.y = ring2.position.y = w > 860 ? .3 : 1.2; };
+  addEventListener("resize", resize); resize();
+  const slow = matchMedia("(prefers-reduced-motion: reduce)").matches ? .2 : 1;
+  const loop = now => { const t = now / 1000 * slow; uni.t.value = t;
+    orb.rotation.y = t * .15 + mx * .6; orb.rotation.x = my * .4; ring.rotation.z = t * .2; ring2.rotation.z = -t * .14;
+    stars.rotation.y = t * .01; cam.position.x += (mx * .6 - cam.position.x) * .04; cam.position.y += (-my * .4 - cam.position.y) * .04; cam.lookAt(0, 0, 0);
+    renderer.render(scene, cam); requestAnimationFrame(loop); };
+  requestAnimationFrame(loop);
+}
+
+/* ---------------- Start ---------------- */
+document.title = BRAND; $("#brandName").textContent = BRAND;
+buildNav(); buildLangs(); renderMeters();
+if (location.hash === "#admin") S.view = "admin";
+addEventListener("hashchange", () => { if (location.hash === "#admin") go("admin"); });
+go(S.view); S.ready = detectServer(); init3D();
+</script>
+</body>
+</html>
